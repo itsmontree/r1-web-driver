@@ -511,9 +511,6 @@
     border-radius: var(--r-md);
     padding: var(--panel-pad);
   }
-  .om-panel.is-staged {
-    box-shadow: var(--lit), inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
-  }
   .om-panel-head {
     display: flex;
     align-items: center;
@@ -1050,10 +1047,10 @@
               <div class="setting-row">
                 <div>
                   <div class="setting-label">Debounce Time</div>
-                  <div class="setting-desc">Switch click filter (2–30 ms)</div>
+                  <div class="setting-desc">Switch click filter (2–50 ms)</div>
                 </div>
                 <div class="row-inline">
-                  <input type="number" id="debounce" min="2" max="30" step="2" value="8" style="width:74px" class="mono">
+                  <input type="number" id="debounce" min="2" max="50" step="2" value="4" style="width:74px" class="mono">
                   <span class="om-panel-sub">ms</span>
                 </div>
               </div>
@@ -1426,7 +1423,7 @@ const Protocol = {
     const lightMode = 0, lightSpeed = 6;
     const deepSleep = Math.max(1, Math.min(60, +state.deepSleep || 10));
     const sleepMin = Math.max(1, Math.min(30, +state.sleep || 1));
-    const debounceHalf = Math.max(1, Math.round((+state.debounce || 8) / 2));
+    const debounceHalf = Math.max(1, Math.min(25, Math.round((+state.debounce || 4) / 2)));
 
     buf[0] = 0x05;
     buf[1] = 0x0f;
@@ -1541,7 +1538,7 @@ const DEFAULTS = () => ({
     {dpi:5000,color:'#00ffff',enabled:true},
     {dpi:18000,color:'#ff00ff',enabled:true}
   ],
-  activeDpi:1, poll:1000, debounce:8, ripple:false, angleSnap:false, sleep:1, deepSleep:10,
+  activeDpi:1, poll:1000, debounce:4, ripple:false, angleSnap:false, sleep:1, deepSleep:10,
   buttons:[{fn:'left'},{fn:'right'},{fn:'middle'},{fn:'fwd'},{fn:'back'},{fn:'dpicycle'}],
   macros:[{name:'Macro 1',mode:'1',count:1,events:[{t:'down',key:'KeyA',code:4},{t:'delay',ms:50},{t:'up',key:'KeyA',code:4}]}],
 });
@@ -1560,7 +1557,6 @@ const $ = id => document.getElementById(id);
 function markStaged(on = true) {
   staged = on;
   $('btnApply').classList.toggle('has-staged', staged && !!(bridge || device));
-  document.querySelectorAll('.om-panel[data-panel]').forEach(p => p.classList.toggle('is-staged', staged));
 }
 const save = (mark = true) => {
   localStorage.setItem('r1profile', JSON.stringify(S));
@@ -1827,7 +1823,7 @@ function syncSwitch(el, on) {
   el.classList.toggle('is-on', !!on);
   el.setAttribute('aria-checked', on ? 'true' : 'false');
 }
-$('debounce').onchange = e => { S.debounce = Math.max(2, Math.min(30, +e.target.value || 8)); save(); };
+$('debounce').onchange = e => { S.debounce = Math.max(2, Math.min(50, +e.target.value || 4)); e.target.value = S.debounce; save(); };
 $('swRipple').onclick = () => { S.ripple = !S.ripple; syncSwitch($('swRipple'), S.ripple); save(); };
 $('swAngleSnap').onclick = () => { S.angleSnap = !S.angleSnap; syncSwitch($('swAngleSnap'), S.angleSnap); save(); };
 
