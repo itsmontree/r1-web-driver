@@ -1,168 +1,1314 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="emerald">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Attack Shark R1 – Web Driver</title>
+<title>Attack Shark R1 — OpenMouse Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0e1015; --card:#171a21; --line:#262b36; --txt:#e6e9ef; --mut:#8a93a6; --acc:#00d0ff; --ok:#3ddc84; --bad:#ff5c5c; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:Segoe UI,system-ui,sans-serif; background:var(--bg); color:var(--txt); }
-  header { display:flex; align-items:center; justify-content:space-between; padding:16px 28px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:20px; margin:0; } header h1 span { color:var(--acc); }
-  .status { display:flex; gap:10px; align-items:center; color:var(--mut); font-size:14px; }
-  .dot { width:10px; height:10px; border-radius:50%; background:var(--bad); }
-  .dot.on { background:var(--ok); }
-  button { background:var(--acc); color:#000; border:0; border-radius:8px; padding:9px 16px; font-weight:600; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--txt); border:1px solid var(--line); }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  nav { display:flex; gap:4px; padding:0 28px; border-bottom:1px solid var(--line); }
-  nav a { padding:14px 18px; color:var(--mut); cursor:pointer; border-bottom:2px solid transparent; }
-  nav a.active { color:var(--acc); border-color:var(--acc); }
-  main { padding:28px; max-width:1100px; margin:auto; }
-  .tab { display:none; } .tab.active { display:block; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:20px; }
-  .card h2 { margin:0 0 14px; font-size:16px; }
-  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
-  .stage { flex:1; min-width:145px; background:#11141a; border:2px solid var(--line); border-radius:10px; padding:14px; cursor:pointer; }
-  .stage.active { border-color:var(--acc); }
-  .stage.off { opacity:.5; }
-  .stage .hdr { display:flex; justify-content:space-between; align-items:center; color:var(--mut); font-size:12px; }
-  .stage .val { font-size:24px; font-weight:700; margin:4px 0; }
-  .stage input[type=range] { width:100%; }
-  .pill { padding:10px 22px; border-radius:20px; border:1px solid var(--line); background:#11141a; color:var(--txt); cursor:pointer; }
-  .pill.active { background:var(--acc); color:#000; border-color:var(--acc); }
-  select, input[type=number], input[type=text] { background:#11141a; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:7px 10px; }
-  .grid2 { display:grid; grid-template-columns:320px 1fr; gap:20px; }
-  .mouse { position:relative; width:220px; height:340px; margin:auto; }
-  .mouse svg { width:100%; height:100%; }
-  .hot { position:absolute; background:rgba(0,208,255,.15); border:1px solid var(--acc); border-radius:6px; font-size:11px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  .hot.sel { background:var(--acc); color:#000; }
-  table { width:100%; border-collapse:collapse; } td,th { padding:8px; border-bottom:1px solid var(--line); text-align:left; font-size:14px; }
-  .macro-list li { padding:8px 10px; border-radius:6px; cursor:pointer; list-style:none; }
-  .macro-list li.sel { background:#11141a; color:var(--acc); }
-  .macro-list { padding:0; margin:0 0 10px; }
-  .events { background:#11141a; border-radius:8px; min-height:180px; max-height:300px; overflow:auto; padding:8px; font-family:Consolas,monospace; font-size:13px; }
-  .events div { padding:3px 6px; } .dn { color:var(--ok); } .up { color:var(--bad); } .dl { color:var(--mut); }
-  #log { font-family:Consolas,monospace; font-size:12px; color:var(--mut); max-height:220px; overflow:auto; white-space:pre-wrap; }
-  .foot { display:flex; justify-content:flex-end; gap:10px; }
-  .banner { background:#13252f; border:1px solid #1f4c63; color:#8fd8f7; padding:10px 14px; border-radius:8px; margin-bottom:20px; font-size:14px; }
+  :root {
+    --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --font-ascii: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+
+    --sidebar-w: 248px;
+    --content-w: 1120px;
+    --page-x: 32px;
+    --page-top: 26px;
+    --panel-pad: 18px;
+    --panel-gap: 16px;
+    --nav-h: 36px;
+    --control-h: 32px;
+
+    --r-xs: 3px;
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 14px;
+
+    --tint-rgb: 255 255 255;
+    --shade-rgb: 0 0 0;
+
+    --surface-1: rgb(var(--tint-rgb) / 0.035);
+    --surface-2: rgb(var(--tint-rgb) / 0.06);
+    --surface-3: rgb(var(--tint-rgb) / 0.09);
+    --surface-4: rgb(var(--tint-rgb) / 0.13);
+    --line-1: rgb(var(--tint-rgb) / 0.075);
+    --line-2: rgb(var(--tint-rgb) / 0.13);
+    --well: rgb(var(--shade-rgb) / 0.34);
+    --key: var(--solid-2);
+    --btn: rgb(var(--tint-rgb) / 0.055);
+    --btn-hover: rgb(var(--tint-rgb) / 0.095);
+
+    --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.025), rgb(255 255 255 / 0) 60%);
+    --lit: inset 0 1px 0 rgb(255 255 255 / 0.065), inset 0 0 0 1px rgb(var(--tint-rgb) / 0.045);
+    --inset-shadow: inset 0 1px 2px rgb(var(--shade-rgb) / 0.45), 0 1px 0 rgb(255 255 255 / 0.035);
+    --key-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 1px 3px rgb(var(--shade-rgb) / 0.5);
+    --btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(var(--shade-rgb) / 0.4);
+    --shadow-float: 0 18px 44px -14px rgb(var(--shade-rgb) / 0.7), 0 2px 6px rgb(var(--shade-rgb) / 0.3);
+    --focus: 0 0 0 2px var(--ink-1), 0 0 0 4px rgb(var(--accent-rgb) / 0.7);
+    --ascii-a: 0.09;
+  }
+
+  /* 13 OpenMouse Control Themes */
+  html[data-theme="emerald"] {
+    --ink-0:#08090a; --ink-1:#0c0d0f; --solid-1:#141618; --solid-2:#1b1e21;
+    --accent:#5dde89; --accent-rgb:93 222 137; --on-accent:#07160e;
+    --text-1:#eef0f2; --text-2:#aab0b7; --text-3:#7f858d; --text-4:#575c63;
+    --ok:#5dde89; --bad:#ff6b6b; --warn:#f2b84b; --info:#67d8ff;
+  }
+  html[data-theme="matt"] {
+    --ink-0:#0a0908; --ink-1:#0f0d0c; --solid-1:#171513; --solid-2:#201d1a;
+    --accent:#f5975c; --accent-rgb:245 151 92; --on-accent:#1a0e06;
+    --text-1:#f3efeb; --text-2:#b4ada6; --text-3:#8a827a; --text-4:#615b55;
+    --ok:#7fd49a; --bad:#ff6f6b; --warn:#f2c14b; --info:#7cc8f0;
+  }
+  html[data-theme="violet"] {
+    --ink-0:#09080c; --ink-1:#0e0c13; --solid-1:#16141d; --solid-2:#1f1c28;
+    --accent:#a78bfa; --accent-rgb:167 139 250; --on-accent:#130b25;
+    --text-1:#efedf7; --text-2:#afabc0; --text-3:#847f97; --text-4:#5d586e;
+    --ok:#6fdc9b; --bad:#ff6f86; --warn:#f2c14b; --info:#7fc6ff;
+  }
+  html[data-theme="ice"] {
+    --ink-0:#07090b; --ink-1:#0a0e11; --solid-1:#121820; --solid-2:#19212b;
+    --accent:#67d8ff; --accent-rgb:103 216 255; --on-accent:#06161d;
+    --text-1:#edf3f7; --text-2:#a6b2bd; --text-3:#7a8692; --text-4:#535d67;
+    --ok:#6fdc9b; --bad:#ff6f7a; --warn:#f2c14b; --info:#67d8ff;
+  }
+  html[data-theme="ember"] {
+    --ink-0:#0b0807; --ink-1:#110c0a; --solid-1:#1a1411; --solid-2:#241c18;
+    --accent:#ff9b62; --accent-rgb:255 155 98; --on-accent:#211006;
+    --text-1:#f6efeb; --text-2:#bbaca4; --text-3:#8f8077; --text-4:#655952;
+    --ok:#7fd49a; --bad:#ff6b6b; --warn:#f2b84b; --info:#7cc8f0;
+  }
+  html[data-theme="mono"] {
+    --ink-0:#09090a; --ink-1:#0d0d0e; --solid-1:#161617; --solid-2:#1f1f21;
+    --accent:#f1f1f3; --accent-rgb:241 241 243; --on-accent:#09090b;
+    --text-1:#f1f1f3; --text-2:#ababb1; --text-3:#808087; --text-4:#595960;
+    --ok:#8fd8a8; --bad:#ff7a7a; --warn:#e9c46a; --info:#a9c8e8;
+  }
+  html[data-theme="oled"] {
+    --ink-0:#000000; --ink-1:#000000; --solid-1:#090909; --solid-2:#141414;
+    --accent:#eeeeee; --accent-rgb:238 238 238; --on-accent:#000000;
+    --text-1:#f2f2f2; --text-2:#b8b8b8; --text-3:#929292; --text-4:#5c5c5c;
+    --ok:#5dde89; --bad:#ff6b6b; --warn:#f2b84b; --info:#67d8ff;
+  }
+  html[data-theme="miku"] {
+    --ink-0:#061012; --ink-1:#0a1719; --solid-1:#102226; --solid-2:#162d32;
+    --accent:#39c5bb; --accent-rgb:57 197 187; --on-accent:#031413;
+    --text-1:#e7f7f6; --text-2:#a2c4c1; --text-3:#739996; --text-4:#4a6b68;
+    --ok:#7ee0a6; --bad:#ff6f9a; --warn:#f2c96b; --info:#86d6ff;
+  }
+  html[data-theme="catppuccin-mocha"] {
+    --ink-0:#11111b; --ink-1:#1e1e2e; --solid-1:#181825; --solid-2:#313244;
+    --accent:#cba6f7; --accent-rgb:203 166 247; --on-accent:#1e1e2e;
+    --text-1:#cdd6f4; --text-2:#bac2de; --text-3:#9399b2; --text-4:#6c7086;
+    --ok:#a6e3a1; --bad:#f38ba8; --warn:#f9e2af; --info:#89b4fa;
+  }
+  html[data-theme="catppuccin-macchiato"] {
+    --ink-0:#181926; --ink-1:#24273a; --solid-1:#1e2030; --solid-2:#363a4f;
+    --accent:#c6a0f6; --accent-rgb:198 160 246; --on-accent:#24273a;
+    --text-1:#cad3f5; --text-2:#b8c0e0; --text-3:#939ab7; --text-4:#6e738d;
+    --ok:#a6da95; --bad:#ed8796; --warn:#eed49f; --info:#8aadf4;
+  }
+  html[data-theme="catppuccin-frappe"] {
+    --ink-0:#232634; --ink-1:#303446; --solid-1:#292c3c; --solid-2:#414559;
+    --accent:#ca9ee6; --accent-rgb:202 158 230; --on-accent:#303446;
+    --text-1:#c6d0f5; --text-2:#b5bfe2; --text-3:#a5adce; --text-4:#737994;
+    --ok:#a6d189; --bad:#e78284; --warn:#e5c890; --info:#8caaee;
+  }
+  html[data-theme="nier"] {
+    --ink-0:#282620; --ink-1:#2f2d26; --solid-1:#36342c; --solid-2:#403e35;
+    --accent:#d1cdb7; --accent-rgb:209 205 183; --on-accent:#2f2d26;
+    --text-1:#dad6c0; --text-2:#bdb9a4; --text-3:#a4a08c; --text-4:#787464;
+    --ok:#b3bb8c; --bad:#d47a65; --warn:#cdbb70; --info:#b5b096;
+  }
+  html[data-theme="light"] {
+    --ink-0:#fbfbf9; --ink-1:#f2f2ef; --solid-1:#ffffff; --solid-2:#ffffff;
+    --accent:#c4581f; --accent-rgb:196 88 31; --on-accent:#ffffff;
+    --text-1:#17181a; --text-2:#45484e; --text-3:#63676e; --text-4:#8e939b;
+    --ok:#16803c; --bad:#c42b33; --warn:#8a5a00; --info:#0b6fa4;
+    --tint-rgb: 15 18 24;
+    --shade-rgb: 15 18 24;
+    --surface-1: #ffffff;
+    --surface-2: rgb(var(--tint-rgb) / 0.045);
+    --surface-3: rgb(var(--tint-rgb) / 0.07);
+    --surface-4: rgb(var(--tint-rgb) / 0.11);
+    --line-1: rgb(var(--tint-rgb) / 0.09);
+    --line-2: rgb(var(--tint-rgb) / 0.16);
+    --well: rgb(var(--tint-rgb) / 0.08);
+    --key: #ffffff;
+    --btn: rgb(var(--tint-rgb) / 0.05);
+    --btn-hover: rgb(var(--tint-rgb) / 0.09);
+    --sheen: none;
+    --lit: 0 1px 2px rgb(var(--shade-rgb) / 0.04), inset 0 0 0 1px rgb(var(--tint-rgb) / 0.07);
+    --inset-shadow: inset 0 1px 2px rgb(var(--shade-rgb) / 0.12);
+    --key-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.14), 0 0 0 1px rgb(var(--tint-rgb) / 0.07);
+    --btn-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.06), inset 0 0 0 1px rgb(var(--tint-rgb) / 0.08);
+    --shadow-float: 0 16px 40px -12px rgb(var(--shade-rgb) / 0.18), 0 2px 6px rgb(var(--shade-rgb) / 0.08);
+    --ascii-a: 0.14;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; scrollbar-width: none; -ms-overflow-style: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, .om-main::-webkit-scrollbar { display: none; }
+  body {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    background: var(--ink-1);
+    color: var(--text-1);
+    font-variation-settings: "opsz" 14;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .mono, code, .tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* App Shell */
+  .om-shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    height: 100dvh;
+    transition: grid-template-columns 180ms cubic-bezier(.2,.8,.2,1);
+  }
+  .om-shell.is-collapsed { --sidebar-w: 68px; }
+
+  /* Left Sidebar */
+  .om-sidebar {
+    background: var(--ink-0);
+    border-right: 1px solid var(--line-1);
+    padding: 14px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    user-select: none;
+  }
+  .om-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 8px;
+    min-height: 40px;
+  }
+  .om-brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    box-shadow: var(--lit);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .om-brand-text { min-width: 0; flex: 1; }
+  .om-brand-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .om-brand-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+    text-transform: uppercase;
+  }
+  .om-collapse-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--r-sm);
+    border: 0;
+    background: transparent;
+    color: var(--text-3);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .om-collapse-btn:hover { background: var(--surface-2); color: var(--text-1); }
+  .om-shell.is-collapsed .om-brand-text,
+  .om-shell.is-collapsed .om-nav-label,
+  .om-shell.is-collapsed .om-nav-section-title,
+  .om-shell.is-collapsed .om-device-details { display: none; }
+  .om-shell.is-collapsed .om-brand { justify-content: center; padding: 4px 0 8px; flex-direction: column; gap: 6px; }
+  .om-shell.is-collapsed .om-nav-item { justify-content: center; padding: 0; }
+  .om-shell.is-collapsed .om-device-card { padding: 8px 4px; justify-content: center; }
+
+  .om-nav-section { display: flex; flex-direction: column; gap: 3px; }
+  .om-nav-section-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-4);
+    padding: 4px 10px 4px;
+  }
+  .om-nav-item {
+    height: var(--nav-h);
+    padding: 0 10px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    transition: background 120ms, color 120ms;
+  }
+  .om-nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .om-nav-item.active {
+    background: var(--surface-2);
+    box-shadow: var(--lit);
+    color: var(--text-1);
+    font-weight: 600;
+  }
+  .om-nav-item svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-3); }
+  .om-nav-item.active svg { color: var(--accent); }
+
+  .om-sidebar-spacer { flex: 1; }
+
+  /* Sidebar Device & Battery Card */
+  .om-device-card {
+    background: var(--surface-1);
+    background-image: var(--sheen);
+    box-shadow: var(--lit);
+    border-radius: var(--r-md);
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .om-device-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .om-conn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    min-width: 0;
+  }
+  .om-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--bad);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgb(255 107 107 / 0.16);
+  }
+  .om-dot.on {
+    background: var(--ok);
+    box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.22);
+  }
+  .om-conn-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .om-battery-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  /* OpenMouse Inline SVG Battery Indicator */
+  .battery-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-2);
+    flex-shrink: 0;
+  }
+  .battery-icon svg { display: block; }
+  .battery-shell { stroke: currentColor; stroke-width: 1.4; fill: none; opacity: 0.7; }
+  .battery-cap { fill: currentColor; opacity: 0.7; }
+  .battery-fill { fill: var(--text-1); transition: width 220ms ease, fill 180ms ease; }
+  .battery-bolt { display: none; fill: var(--ink-0); stroke: var(--ok); stroke-width: 0.7; }
+  .battery-icon.is-ok { color: var(--text-2); }
+  .battery-icon.is-ok .battery-fill { fill: var(--text-1); }
+  .battery-icon.is-charging { color: var(--ok); }
+  .battery-icon.is-charging .battery-fill { fill: var(--ok); }
+  .battery-icon.is-charging .battery-bolt { display: block; }
+  .battery-icon.is-low { color: var(--bad); }
+  .battery-icon.is-low .battery-shell,
+  .battery-icon.is-low .battery-cap { opacity: 1; }
+  .battery-icon.is-low .battery-fill { fill: var(--bad); }
+  .battery-icon.is-unknown { color: var(--text-4); }
+  .battery-icon.is-unknown .battery-fill { fill: transparent; }
+
+  /* Main Area */
+  .om-main {
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-width: 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .om-ascii {
+    position: fixed;
+    top: 10px;
+    right: 18px;
+    font-family: var(--font-ascii);
+    font-size: 11px;
+    line-height: 1.15;
+    color: rgb(var(--accent-rgb) / var(--ascii-a));
+    pointer-events: none;
+    user-select: none;
+    white-space: pre;
+    z-index: 0;
+  }
+  .om-page {
+    position: relative;
+    z-index: 1;
+    max-width: calc(var(--content-w) + 2 * var(--page-x));
+    margin: 0 auto;
+    padding: var(--page-top) var(--page-x) 42px;
+  }
+
+  /* Top Header Bar */
+  .om-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .om-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .om-crumb {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .om-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-1);
+  }
+  .om-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    height: var(--control-h);
+    padding: 0 13px;
+    border-radius: var(--r-sm);
+    border: 0;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    background: var(--btn);
+    color: var(--text-1);
+    box-shadow: var(--btn-shadow);
+    transition: background 120ms, transform 80ms, opacity 120ms;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover); }
+  .btn:active:not(:disabled) { transform: translateY(0.5px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
+  .btn-danger {
+    background: rgb(255 107 107 / 0.16);
+    color: var(--bad);
+    box-shadow: inset 0 0 0 1px rgb(255 107 107 / 0.35);
+  }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .staged-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--on-accent);
+    display: none;
+  }
+  .btn-primary.has-staged .staged-dot { display: inline-block; }
+
+  /* Announcement Banner */
+  .om-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 13px;
+    border-radius: var(--r-sm);
+    background: var(--surface-1);
+    box-shadow: var(--lit);
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .om-banner-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .om-banner-icon { color: var(--info); flex-shrink: 0; display: flex; }
+  .om-banner code {
+    background: var(--surface-3);
+    padding: 1px 5px;
+    border-radius: var(--r-xs);
+    color: var(--text-1);
+    font-size: 11.5px;
+  }
+  .om-banner-close {
+    border: 0;
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: var(--r-xs);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .om-banner-close:hover { background: var(--surface-2); color: var(--text-1); }
+
+  /* Panels / Setting Cards */
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .om-stack { display: flex; flex-direction: column; gap: var(--panel-gap); }
+  .om-panel {
+    background: var(--surface-1);
+    background-image: var(--sheen);
+    box-shadow: var(--lit);
+    border-radius: var(--r-md);
+    padding: var(--panel-pad);
+  }
+  .om-panel.is-staged {
+    box-shadow: var(--lit), inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45);
+  }
+  .om-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .om-panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+  .om-panel-sub {
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  /* Setting Rows */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 54px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-1);
+  }
+  .setting-row:first-child { border-top: 0; padding-top: 2px; }
+  .setting-row:last-child { padding-bottom: 2px; }
+  .setting-label { font-size: 13px; font-weight: 500; color: var(--text-1); }
+  .setting-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+  /* Switch Button (.switch-button) */
+  .switch-button {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: var(--well);
+    box-shadow: var(--inset-shadow);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 150ms ease;
+  }
+  .switch-button .switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--key);
+    box-shadow: var(--key-shadow);
+    transition: transform 160ms cubic-bezier(.2,.8,.2,1), background 150ms ease;
+  }
+  .switch-button.is-on { background: var(--accent); box-shadow: none; }
+  .switch-button.is-on .switch-thumb {
+    transform: translateX(16px);
+    background: var(--on-accent);
+  }
+
+  /* Segmented Control (.segmented) */
+  .segmented {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: var(--r-sm);
+    background: var(--well);
+    box-shadow: var(--inset-shadow);
+    flex-wrap: wrap;
+  }
+  .segmented button {
+    height: 28px;
+    min-width: 58px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 120ms, color 120ms, box-shadow 120ms;
+  }
+  .segmented button:hover { color: var(--text-1); }
+  .segmented button.selected {
+    background: var(--key);
+    color: var(--text-1);
+    box-shadow: var(--key-shadow);
+  }
+
+  /* Range Sliders */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill, 50%), rgb(var(--tint-rgb) / 0.14) var(--fill, 50%), rgb(var(--tint-rgb) / 0.14) 100%);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-1);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25), 0 1px 3px rgb(0 0 0 / 0.4);
+    border: 0;
+    transition: transform 100ms ease;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-1);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
+    border: 0;
+  }
+
+  .slider-field {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 240px;
+    flex: 1;
+    max-width: 420px;
+  }
+  .slider-readout {
+    min-width: 72px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+
+  /* Inputs & Selects */
+  select, input[type="number"], input[type="text"] {
+    height: var(--control-h);
+    background: var(--well);
+    color: var(--text-1);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+  }
+  select option { background: var(--solid-2); color: var(--text-1); }
+
+  /* DPI Stages Grid */
+  .dpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .stage {
+    background: var(--surface-2);
+    box-shadow: var(--lit);
+    border-radius: var(--r-md);
+    padding: 13px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: box-shadow 140ms, opacity 140ms, transform 120ms;
+  }
+  .stage:hover { background: var(--surface-3); }
+  .stage.active {
+    box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 3px rgb(var(--accent-rgb) / 0.14);
+  }
+  .stage.off { opacity: 0.48; }
+  .stage-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-3);
+    font-weight: 600;
+  }
+  .stage.active .stage-hdr span:first-child { color: var(--accent); }
+  .stage-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-1);
+    line-height: 1.1;
+  }
+  .stage-unit { font-size: 11px; color: var(--text-3); margin-left: 3px; font-weight: 500; }
+  .stage-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .stage input[type="color"] {
+    width: 34px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-xs);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  /* Performance 2-col row */
+  .perf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: var(--panel-gap);
+  }
+
+  /* Buttons Remap Layout */
+  .grid2 {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    gap: var(--panel-gap);
+    align-items: start;
+  }
+  @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .mouse-stage {
+    position: relative;
+    width: 224px;
+    height: 340px;
+    margin: 8px auto;
+    border-radius: var(--r-lg);
+    background: radial-gradient(circle at 50% 42%, rgb(var(--accent-rgb) / 0.12), transparent 68%);
+  }
+  .mouse-stage svg { width: 100%; height: 100%; }
+  .hot {
+    position: absolute;
+    background: rgb(var(--accent-rgb) / 0.12);
+    border: 1px solid rgb(var(--accent-rgb) / 0.55);
+    color: var(--text-1);
+    border-radius: var(--r-sm);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 120ms, color 120ms, transform 100ms;
+  }
+  .hot:hover { background: rgb(var(--accent-rgb) / 0.24); }
+  .hot.sel { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+  .remap-list { display: flex; flex-direction: column; }
+  .button-remap-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 38%) minmax(120px, 28%);
+    gap: 10px;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+  }
+  .button-remap-row:first-child { border-top: 0; }
+  .button-remap-row.sel { background: var(--surface-2); }
+  .button-remap-name { font-weight: 500; color: var(--text-1); display: flex; align-items: center; gap: 8px; }
+  .button-remap-idx {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border-radius: var(--r-xs);
+  }
+
+  /* Macros */
+  .macro-list { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 4px; }
+  .macro-list li {
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 500;
+  }
+  .macro-list li:hover { background: var(--surface-2); color: var(--text-1); }
+  .macro-list li.sel { background: var(--surface-3); color: var(--accent); box-shadow: var(--lit); }
+  .events {
+    background: var(--well);
+    box-shadow: var(--inset-shadow);
+    border-radius: var(--r-sm);
+    min-height: 200px;
+    max-height: 320px;
+    overflow: auto;
+    padding: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .events div { padding: 4px 8px; border-radius: var(--r-xs); display: flex; align-items: center; gap: 8px; }
+  .events div:hover { background: var(--surface-1); }
+  .dn { color: var(--ok); }
+  .up { color: var(--bad); }
+  .dl { color: var(--text-3); }
+
+  /* Power & Battery Card */
+  .battery-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 6px 0 2px;
+  }
+  .battery-hero-left { display: flex; align-items: center; gap: 18px; }
+  .battery-figure {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-1);
+  }
+  .battery-state-text { font-size: 12.5px; color: var(--text-3); margin-top: 4px; }
+
+  /* Debug */
+  #log {
+    background: var(--well);
+    box-shadow: var(--inset-shadow);
+    border-radius: var(--r-sm);
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-2);
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+
+  /* Themes Grid (OpenMouse Appearance style) */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 12px;
+  }
+  .theme-tile {
+    border: 0;
+    padding: 10px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    box-shadow: var(--lit);
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: transform 120ms, box-shadow 120ms;
+  }
+  .theme-tile:hover { transform: translateY(-1px); background: var(--surface-3); }
+  .theme-tile.active {
+    box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 3px rgb(var(--accent-rgb) / 0.16);
+  }
+  .theme-preview {
+    height: 76px;
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    border: 1px solid rgb(128 128 128 / 0.18);
+  }
+  .tp-side { padding: 8px 7px; display: flex; flex-direction: column; gap: 5px; }
+  .tp-nav { height: 5px; border-radius: 2px; opacity: 0.45; }
+  .tp-nav.on { opacity: 1; }
+  .tp-main { padding: 8px; display: flex; flex-direction: column; justify-content: space-between; }
+  .tp-card { border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .tp-line { height: 4px; border-radius: 2px; width: 72%; opacity: 0.8; }
+  .tp-line.short { width: 46%; opacity: 0.45; }
+  .tp-btn { align-self: flex-end; height: 9px; width: 26px; border-radius: 3px; }
+  .theme-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .theme-name { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+  .theme-swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.2); }
+
+  /* Profile Footer Bar */
+  .om-footer {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-1);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .om-footer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
-<header>
-  <h1>ATTACK SHARK <span>R1</span> · Web Driver</h1>
-  <div class="status">
-    <div class="dot" id="dot"></div><span id="statusTxt">Not connected</span>
-    <button id="btnConnect">Connect Mouse</button>
-    <button class="ghost" id="btnDemo">Demo Mode</button>
-  </div>
-</header>
-<nav>
-  <a class="active" data-tab="perf">Performance</a>
-  <a data-tab="buttons">Buttons</a>
-  <a data-tab="macros">Macros</a>
-  <a data-tab="power">Power / Sleep</a>
-  <a data-tab="debug">Debug</a>
-</nav>
-<main>
-  <div class="banner">Protocol extracted from the official Attack Shark R1 driver (<code>VID 0x1D57</code>, <code>PID 0xFA60</code> wireless / <code>0xFA61</code> wired). Run <code>python server.py</code> and open <code>http://127.0.0.1:8080</code> to connect directly via the local Windows HID bridge (bypasses Chrome's WebHID protected-report block).</div>
-
-  <!-- PERFORMANCE -->
-  <section class="tab active" id="perf">
-    <div class="card"><h2>DPI Stages <small style="color:var(--mut)">(click card to set active, 100–18000)</small></h2>
-      <div class="row" id="dpiStages"></div>
-    </div>
-    <div class="card"><h2>Polling Rate</h2>
-      <div class="row" id="pollRates"></div>
-    </div>
-    <div class="card"><h2>Sensor &amp; Debounce</h2>
-      <div class="row" style="gap:20px">
-        <label>Debounce (ms): <input type="number" id="debounce" min="2" max="30" step="2" value="8" style="width:70px"></label>
-        <label><input type="checkbox" id="ripple"> Ripple Control</label>
-        <label><input type="checkbox" id="angleSnap"> Angle Snap</label>
+<div class="om-shell" id="shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="om-sidebar">
+    <div class="om-brand">
+      <div class="om-brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="3" width="12" height="18" rx="6"/>
+          <line x1="12" y1="7" x2="12" y2="11"/>
+        </svg>
       </div>
+      <div class="om-brand-text">
+        <div class="om-brand-title">Attack Shark R1</div>
+        <div class="om-brand-sub">OpenMouse UI · HID</div>
+      </div>
+      <button class="om-collapse-btn" id="btnCollapse" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
     </div>
-  </section>
 
-  <!-- BUTTONS -->
-  <section class="tab" id="buttons">
-    <div class="grid2">
-      <div class="card"><h2>Select a button</h2>
-        <div class="mouse">
-          <svg viewBox="0 0 220 340"><path d="M110 10 C40 10 20 80 20 150 L20 240 C20 300 60 330 110 330 C160 330 200 300 200 240 L200 150 C200 80 180 10 110 10 Z" fill="#1d212b" stroke="#3a4152" stroke-width="2"/><line x1="110" y1="10" x2="110" y2="130" stroke="#3a4152" stroke-width="2"/></svg>
-          <div class="hot" data-b="0" style="left:40px;top:50px;width:60px;height:60px">Left</div>
-          <div class="hot" data-b="1" style="left:120px;top:50px;width:60px;height:60px">Right</div>
-          <div class="hot" data-b="2" style="left:96px;top:20px;width:28px;height:24px">Mid</div>
-          <div class="hot" data-b="5" style="left:94px;top:140px;width:32px;height:24px">DPI</div>
-          <div class="hot" data-b="3" style="left:0;top:150px;width:34px;height:36px">Fwd</div>
-          <div class="hot" data-b="4" style="left:0;top:192px;width:34px;height:36px">Back</div>
+    <div class="om-nav-section">
+      <div class="om-nav-section-title">Mouse</div>
+      <button class="om-nav-item active" data-tab="perf" data-title="Performance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+        <span class="om-nav-label">Performance</span>
+      </button>
+      <button class="om-nav-item" data-tab="buttons" data-title="Buttons">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7"/><path d="M6 10h12"/></svg>
+        <span class="om-nav-label">Buttons</span>
+      </button>
+      <button class="om-nav-item" data-tab="macros" data-title="Macros">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span class="om-nav-label">Macros</span>
+      </button>
+      <button class="om-nav-item" data-tab="power" data-title="Power &amp; Battery">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+        <span class="om-nav-label">Power &amp; Battery</span>
+      </button>
+      <button class="om-nav-item" data-tab="debug" data-title="Diagnostics &amp; HID Log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span class="om-nav-label">Debug</span>
+      </button>
+    </div>
+
+    <div class="om-sidebar-spacer"></div>
+
+    <div class="om-nav-section">
+      <div class="om-nav-section-title">Appearance</div>
+      <button class="om-nav-item" data-tab="themes" data-title="Themes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.5 0-.4-.2-.7-.4-1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-4.9-4.5-9-10-9z"/></svg>
+        <span class="om-nav-label">Themes</span>
+      </button>
+    </div>
+
+    <!-- Sidebar Device & Battery Status -->
+    <div class="om-device-card">
+      <div class="om-device-top">
+        <div class="om-conn-badge">
+          <span class="om-dot" id="dot"></span>
+          <span class="om-conn-label om-device-details" id="statusTxt">Disconnected</span>
+        </div>
+        <div class="om-battery-pill" id="sideBattPill" title="Mouse battery">
+          <span class="battery-icon is-unknown" id="sideBattIcon"></span>
+          <span class="om-device-details" id="sideBattTxt">— %</span>
         </div>
       </div>
-      <div class="card"><h2>Assignments</h2>
-        <table><thead><tr><th>Button</th><th>Function</th><th>Detail</th></tr></thead><tbody id="btnTable"></tbody></table>
-      </div>
     </div>
-  </section>
+  </aside>
 
-  <!-- MACROS -->
-  <section class="tab" id="macros">
-    <div class="grid2">
-      <div class="card"><h2>Macros</h2>
-        <ul class="macro-list" id="macroList"></ul>
-        <div class="row"><button class="ghost" id="macroNew">+ New</button><button class="ghost" id="macroDel">Delete</button></div>
-      </div>
-      <div class="card"><h2>Editor</h2>
-        <div class="row" style="margin-bottom:12px">
-          Name: <input type="text" id="macroName">
-          Repeat: <select id="macroMode"><option value="1">Once</option><option value="n">N times</option><option value="hold">While held</option><option value="toggle">Toggle</option></select>
-          <input type="number" id="macroCount" value="1" min="1" max="255" style="width:70px">
+  <!-- MAIN VIEWPORT -->
+  <main class="om-main">
+    <pre class="om-ascii" aria-hidden="true">      .::---::.
+   .-+*#######*+-.
+  .*###*+===+*###*.
+ .###+.       .+###.
+ =##+           +##=
+  -+*           *+-</pre>
+
+    <div class="om-page">
+      <header class="om-topbar">
+        <div class="om-title-wrap">
+          <div class="om-crumb">ATTACK SHARK R1 · VID 0x1D57</div>
+          <h1 class="om-title" id="pageTitle">Performance</h1>
         </div>
-        <div class="row" style="margin-bottom:12px">
-          <button id="recBtn">● Record</button>
-          <label><input type="checkbox" id="recDelay" checked> record delays</label>
-          <button class="ghost" id="addDelay">+ Delay</button>
-          <button class="ghost" id="clearEv">Clear</button>
+        <div class="om-actions">
+          <button class="btn" id="btnConnect">Connect Mouse</button>
+          <button class="btn btn-primary" id="btnApply" disabled>
+            <span class="staged-dot"></span>
+            <span id="btnApplyLabel">Apply to Mouse</span>
+          </button>
         </div>
-        <div class="events" id="events"></div>
-      </div>
+      </header>
+
+      <!-- PERFORMANCE -->
+      <section class="tab active" id="perf">
+        <div class="om-stack">
+          <div class="om-panel" data-panel="perf">
+            <div class="om-panel-head">
+              <div>
+                <h2 class="om-panel-title">DPI Stages</h2>
+                <div class="om-panel-sub">Click a stage card to set it active (100–18,000 DPI in 100-step increments)</div>
+              </div>
+            </div>
+            <div class="dpi-grid" id="dpiStages"></div>
+          </div>
+
+          <div class="perf-grid">
+            <div class="om-panel" data-panel="perf">
+              <div class="om-panel-head">
+                <div>
+                  <h2 class="om-panel-title">Polling Rate</h2>
+                  <div class="om-panel-sub">USB / 2.4 GHz report rate</div>
+                </div>
+              </div>
+              <div class="segmented" id="pollRates"></div>
+            </div>
+
+            <div class="om-panel" data-panel="perf">
+              <div class="om-panel-head">
+                <div>
+                  <h2 class="om-panel-title">Sensor &amp; Debounce</h2>
+                  <div class="om-panel-sub">Click latency and tracking correction</div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Debounce Time</div>
+                  <div class="setting-desc">Switch click filter (2–30 ms)</div>
+                </div>
+                <div class="row-inline">
+                  <input type="number" id="debounce" min="2" max="30" step="2" value="8" style="width:74px" class="mono">
+                  <span class="om-panel-sub">ms</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Ripple Control</div>
+                  <div class="setting-desc">Smooths jitter at high DPI</div>
+                </div>
+                <button type="button" class="switch-button" id="swRipple" role="switch" aria-checked="false"><span class="switch-thumb"></span></button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Angle Snap</div>
+                  <div class="setting-desc">Straightens horizontal/vertical lines</div>
+                </div>
+                <button type="button" class="switch-button" id="swAngleSnap" role="switch" aria-checked="false"><span class="switch-thumb"></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUTTONS -->
+      <section class="tab" id="buttons">
+        <div class="grid2">
+          <div class="om-panel" data-panel="buttons">
+            <div class="om-panel-head">
+              <div>
+                <h2 class="om-panel-title">Mouse Layout</h2>
+                <div class="om-panel-sub">Click a button to highlight its slot</div>
+              </div>
+            </div>
+            <div class="mouse-stage">
+              <svg viewBox="0 0 220 340">
+                <path d="M110 10 C40 10 20 80 20 150 L20 240 C20 300 60 330 110 330 C160 330 200 300 200 240 L200 150 C200 80 180 10 110 10 Z" fill="var(--solid-2)" stroke="var(--line-2)" stroke-width="2"/>
+                <line x1="110" y1="10" x2="110" y2="132" stroke="var(--line-2)" stroke-width="2"/>
+              </svg>
+              <div class="hot" data-b="0" style="left:42px;top:52px;width:58px;height:62px">Left</div>
+              <div class="hot" data-b="1" style="left:120px;top:52px;width:58px;height:62px">Right</div>
+              <div class="hot" data-b="2" style="left:96px;top:22px;width:28px;height:24px">Mid</div>
+              <div class="hot" data-b="5" style="left:94px;top:142px;width:32px;height:24px">DPI</div>
+              <div class="hot" data-b="3" style="left:2px;top:150px;width:36px;height:36px">Fwd</div>
+              <div class="hot" data-b="4" style="left:2px;top:194px;width:36px;height:36px">Back</div>
+            </div>
+          </div>
+
+          <div class="om-panel" data-panel="buttons">
+            <div class="om-panel-head">
+              <div>
+                <h2 class="om-panel-title">Button Assignments</h2>
+                <div class="om-panel-sub">Map clicks, DPI controls, keyboard keys, media, or macros</div>
+              </div>
+            </div>
+            <div class="remap-list" id="btnTable"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MACROS -->
+      <section class="tab" id="macros">
+        <div class="grid2">
+          <div class="om-panel" data-panel="macros">
+            <div class="om-panel-head">
+              <h2 class="om-panel-title">Macro Slots</h2>
+            </div>
+            <ul class="macro-list" id="macroList"></ul>
+            <div class="row-inline">
+              <button class="btn btn-sm" id="macroNew">+ New</button>
+              <button class="btn btn-sm btn-danger" id="macroDel">Delete</button>
+            </div>
+          </div>
+
+          <div class="om-panel" data-panel="macros">
+            <div class="om-panel-head">
+              <h2 class="om-panel-title">Macro Editor</h2>
+            </div>
+            <div class="row-inline" style="margin-bottom:12px">
+              <label class="om-panel-sub">Name</label>
+              <input type="text" id="macroName" style="width:150px">
+              <label class="om-panel-sub">Repeat</label>
+              <select id="macroMode">
+                <option value="1">Once</option>
+                <option value="n">N times</option>
+                <option value="hold">While held</option>
+                <option value="toggle">Toggle</option>
+              </select>
+              <input type="number" id="macroCount" value="1" min="1" max="255" style="width:72px" class="mono">
+            </div>
+            <div class="row-inline" style="margin-bottom:12px">
+              <button class="btn btn-primary btn-sm" id="recBtn">● Record</button>
+              <label class="row-inline" style="gap:6px;font-size:12px;color:var(--text-2);cursor:pointer">
+                <input type="checkbox" id="recDelay" checked> Record delays
+              </label>
+              <button class="btn btn-sm" id="addDelay">+ Delay</button>
+              <button class="btn btn-sm" id="clearEv">Clear</button>
+            </div>
+            <div class="events" id="events"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- POWER & BATTERY -->
+      <section class="tab" id="power">
+        <div class="om-stack">
+          <div class="om-panel">
+            <div class="om-panel-head">
+              <div>
+                <h2 class="om-panel-title">Battery Status</h2>
+                <div class="om-panel-sub">Polled from the HID bridge every 30s when connected</div>
+              </div>
+              <div class="row-inline">
+                <button class="btn btn-sm" id="btnRefreshBatt">Refresh</button>
+              </div>
+            </div>
+            <div class="battery-hero">
+              <div class="battery-hero-left">
+                <span class="battery-icon is-unknown" id="mainBattIcon"></span>
+                <div>
+                  <div class="battery-figure" id="battery">— %</div>
+                  <div class="battery-state-text" id="batterySub">Connect mouse to inspect battery status</div>
+                </div>
+              </div>
+              <div class="om-panel-sub mono" id="batteryMeta"></div>
+            </div>
+          </div>
+
+          <div class="om-panel" data-panel="power">
+            <div class="om-panel-head">
+              <div>
+                <h2 class="om-panel-title">Idle Sleep Timers</h2>
+                <div class="om-panel-sub">Wireless power-saving thresholds</div>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Light Sleep</div>
+                <div class="setting-desc">Turns off sensor illumination after idle</div>
+              </div>
+              <div class="slider-field">
+                <input type="range" id="sleep" min="1" max="30" value="1">
+                <span class="slider-readout" id="sleepVal">1 min</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Deep Sleep</div>
+                <div class="setting-desc">Suspends RF radio until a button is clicked</div>
+              </div>
+              <div class="slider-field">
+                <input type="range" id="deepSleep" min="1" max="60" value="10">
+                <span class="slider-readout" id="deepSleepVal">10 min</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEBUG -->
+      <section class="tab" id="debug">
+        <div class="om-stack">
+          <div class="om-panel">
+            <div class="om-panel-head">
+              <h2 class="om-panel-title">Connected Device</h2>
+            </div>
+            <div id="devInfo" class="om-panel-sub mono">No device connected</div>
+          </div>
+          <div class="om-panel">
+            <div class="om-panel-head">
+              <h2 class="om-panel-title">HID Packet Log</h2>
+              <button class="btn btn-sm" id="btnClearLog">Clear Log</button>
+            </div>
+            <div id="log"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- THEMES -->
+      <section class="tab" id="themes">
+        <div class="om-panel">
+          <div class="om-panel-head">
+            <div>
+              <h2 class="om-panel-title">Interface Theme</h2>
+              <div class="om-panel-sub">OpenMouse Control color palettes — saved automatically</div>
+            </div>
+          </div>
+          <div class="theme-grid" id="themeGrid"></div>
+        </div>
+      </section>
+
+      <footer class="om-footer">
+        <div class="om-footer-actions">
+          <button class="btn btn-sm" id="btnReset">Reset Defaults</button>
+          <button class="btn btn-sm" id="btnExport">Export Profile</button>
+          <button class="btn btn-sm" id="btnImport">Import Profile</button>
+        </div>
+      </footer>
     </div>
-  </section>
-
-  <!-- POWER -->
-  <section class="tab" id="power">
-    <div class="card"><h2>Sleep Time</h2>
-      <div class="row" style="margin-bottom:14px">
-        <span style="min-width:130px">Sleep Time:</span>
-        <input type="range" id="sleep" min="1" max="30" value="1" style="width:320px">
-        <b id="sleepVal">1 min</b>
-      </div>
-      <div class="row">
-        <span style="min-width:130px">Deep Sleep Time:</span>
-        <input type="range" id="deepSleep" min="1" max="60" value="10" style="width:320px">
-        <b id="deepSleepVal">10 min</b>
-      </div>
-      <p style="color:var(--mut);font-size:13px;margin-bottom:0">Mouse enters light sleep / deep sleep after these idle times (wireless mode).</p>
-    </div>
-    <div class="card"><h2>Battery</h2><div id="battery" style="font-size:28px">— %</div></div>
-  </section>
-
-  <!-- DEBUG -->
-  <section class="tab" id="debug">
-    <div class="card"><h2>Device</h2><div id="devInfo" style="color:var(--mut)">No device</div></div>
-    <div class="card"><h2>HID Log</h2><div id="log"></div></div>
-  </section>
-
-  <div class="foot">
-    <button class="ghost" id="btnReset">Reset Defaults</button>
-    <button class="ghost" id="btnExport">Export Profile</button>
-    <button class="ghost" id="btnImport">Import</button>
-    <button id="btnApply" disabled>Apply to Mouse</button>
-  </div>
-</main>
+  </main>
+</div>
 <input type="file" id="fileIn" accept=".json" hidden>
 
 <script>
+/* ================= THEMES (OpenMouse Control 13 Themes) ================= */
+const THEMES = [
+  { id:'emerald', name:'Emerald', ink0:'#08090a', ink1:'#0c0d0f', solid1:'#141618', accent:'#5dde89', text:'#eef0f2' },
+  { id:'matt', name:'Matt', ink0:'#0a0908', ink1:'#0f0d0c', solid1:'#171513', accent:'#f5975c', text:'#f3efeb' },
+  { id:'violet', name:'Violet', ink0:'#09080c', ink1:'#0e0c13', solid1:'#16141d', accent:'#a78bfa', text:'#efedf7' },
+  { id:'ice', name:'Ice', ink0:'#07090b', ink1:'#0a0e11', solid1:'#121820', accent:'#67d8ff', text:'#edf3f7' },
+  { id:'ember', name:'Ember', ink0:'#0b0807', ink1:'#110c0a', solid1:'#1a1411', accent:'#ff9b62', text:'#f6efeb' },
+  { id:'mono', name:'Mono', ink0:'#09090a', ink1:'#0d0d0e', solid1:'#161617', accent:'#f1f1f3', text:'#f1f1f3' },
+  { id:'oled', name:'OLED', ink0:'#000000', ink1:'#000000', solid1:'#090909', accent:'#eeeeee', text:'#f2f2f2' },
+  { id:'miku', name:'Miku', ink0:'#061012', ink1:'#0a1719', solid1:'#102226', accent:'#39c5bb', text:'#e7f7f6' },
+  { id:'catppuccin-mocha', name:'Catppuccin Mocha', ink0:'#11111b', ink1:'#1e1e2e', solid1:'#181825', accent:'#cba6f7', text:'#cdd6f4' },
+  { id:'catppuccin-macchiato', name:'Catppuccin Macchiato', ink0:'#181926', ink1:'#24273a', solid1:'#1e2030', accent:'#c6a0f6', text:'#cad3f5' },
+  { id:'catppuccin-frappe', name:'Catppuccin Frappé', ink0:'#232634', ink1:'#303446', solid1:'#292c3c', accent:'#ca9ee6', text:'#c6d0f5' },
+  { id:'nier', name:'NieR: Automata', ink0:'#282620', ink1:'#2f2d26', solid1:'#36342c', accent:'#d1cdb7', text:'#dad6c0' },
+  { id:'light', name:'Light', ink0:'#fbfbf9', ink1:'#f2f2ef', solid1:'#ffffff', accent:'#c4581f', text:'#17181a' }
+];
+let currentTheme = localStorage.getItem('r1theme') || 'emerald';
+function applyTheme(id) {
+  if (!THEMES.some(t => t.id === id)) id = 'emerald';
+  currentTheme = id;
+  document.documentElement.setAttribute('data-theme', id);
+  localStorage.setItem('r1theme', id);
+  renderThemes();
+}
+function renderThemes() {
+  const grid = $('themeGrid');
+  if (!grid) return;
+  grid.innerHTML = THEMES.map(t => `
+    <button type="button" class="theme-tile ${t.id === currentTheme ? 'active' : ''}" data-theme-pick="${t.id}">
+      <div class="theme-preview" style="background:${t.ink1}">
+        <div class="tp-side" style="background:${t.ink0}">
+          <div class="tp-nav on" style="background:${t.accent}"></div>
+          <div class="tp-nav" style="background:${t.text}"></div>
+          <div class="tp-nav" style="background:${t.text}"></div>
+        </div>
+        <div class="tp-main">
+          <div class="tp-card" style="background:${t.solid1}">
+            <div class="tp-line" style="background:${t.text}"></div>
+            <div class="tp-line short" style="background:${t.text}"></div>
+          </div>
+          <div class="tp-btn" style="background:${t.accent}"></div>
+        </div>
+      </div>
+      <div class="theme-meta">
+        <span class="theme-name">${t.name}</span>
+        <span class="theme-swatch" style="background:${t.accent}"></span>
+      </div>
+    </button>`).join('');
+  grid.querySelectorAll('[data-theme-pick]').forEach(btn => {
+    btn.onclick = () => applyTheme(btn.dataset.themePick);
+  });
+}
+
 /* ================= PROTOCOL (Attack Shark R1 – reverse engineered from Mouse.exe) ================= */
 const DPI_TABLE = [
   1,2,3,4,5,6,8,9,10,11,12,14,15,16,17,18,19,21,22,23,24,25,27,28,29,30,31,32,34,35,36,37,38,39,
@@ -213,8 +1359,8 @@ function encodeButton(b) {
 
 const Protocol = {
   filters: [
-    { vendorId: 0x1d57, productId: 0xfa61, usagePage: 0x000b }, // Wired (Feature)
-    { vendorId: 0x1d57, productId: 0xfa60, usagePage: 0x000b }, // 2.4G Wireless Dongle (Feature)
+    { vendorId: 0x1d57, productId: 0xfa61, usagePage: 0x000b },
+    { vendorId: 0x1d57, productId: 0xfa60, usagePage: 0x000b },
   ],
   POLL_CODE: { 125: 0x08, 250: 0x04, 500: 0x02, 1000: 0x01 },
 
@@ -363,7 +1509,7 @@ const Protocol = {
     raw[129] = (s >> 8) & 0xff;
     raw[130] = s & 0xff;
 
-    const payload = raw.slice(3, 131); // 128 bytes
+    const payload = raw.slice(3, 131);
     const out = [];
     for (let c = 0; c < 3; c++) {
       const buf = new Uint8Array(64);
@@ -408,20 +1554,115 @@ const loadProfile = () => {
   } catch { return DEFAULTS(); }
 };
 let S = loadProfile();
-let device=null, bridge=false, isWireless=false, demo=false, selMacro=0, selBtn=null;
+let device=null, bridge=false, isWireless=false, selMacro=0, selBtn=null, staged=false;
+let battPollTimer=null, battLoggedFirst=false;
 const $ = id => document.getElementById(id);
-const save = () => localStorage.setItem('r1profile', JSON.stringify(S));
-const log = m => { $('log').textContent += `[${new Date().toLocaleTimeString()}] ${m}\n`; $('log').scrollTop=1e9; };
+
+function markStaged(on = true) {
+  staged = on;
+  $('btnApply').classList.toggle('has-staged', staged && !!(bridge || device));
+  document.querySelectorAll('.om-panel[data-panel]').forEach(p => p.classList.toggle('is-staged', staged));
+}
+const save = (mark = true) => {
+  localStorage.setItem('r1profile', JSON.stringify(S));
+  if (mark) markStaged(true);
+};
+const log = m => {
+  const el = $('log');
+  el.textContent += `[${new Date().toLocaleTimeString()}] ${m}\n`;
+  el.scrollTop = 1e9;
+};
+
+/* ================= BATTERY INDICATOR ================= */
+function batterySvg(level, charging, w, h) {
+  const pct = (level === null || level === undefined || Number.isNaN(level)) ? null : Math.max(0, Math.min(100, Number(level)));
+  const fillW = pct === null ? 0 : Math.max(1.5, (15 * pct) / 100);
+  const stateCls = pct === null ? (charging ? 'is-charging' : 'is-unknown')
+    : (charging ? 'is-charging' : (pct <= 20 ? 'is-low' : 'is-ok'));
+  return {
+    cls: stateCls,
+    svg: `<svg width="${w}" height="${h}" viewBox="0 0 22 11" aria-hidden="true">
+      <rect class="battery-shell" x="1" y="1" width="18" height="9" rx="2"/>
+      <rect class="battery-cap" x="19.8" y="3.5" width="1.7" height="4" rx="0.7"/>
+      ${pct !== null ? `<rect class="battery-fill" x="2.5" y="2.5" width="${fillW.toFixed(1)}" height="6" rx="1"/>` : (charging ? `<rect class="battery-fill" x="2.5" y="2.5" width="15" height="6" rx="1"/>` : '')}
+      <path class="battery-bolt" d="M10.8 1.4L7.2 6h2.6l-.6 3.6L13.1 5h-2.6z"/>
+    </svg>`
+  };
+}
+
+function renderBatteryUI({ level = null, charging = false, wireless = false, label = null, meta = '' } = {}) {
+  const side = batterySvg(level, charging, 18, 9);
+  const main = batterySvg(level, charging, 40, 20);
+  $('sideBattIcon').className = `battery-icon ${side.cls}`;
+  $('sideBattIcon').innerHTML = side.svg;
+  $('mainBattIcon').className = `battery-icon ${main.cls}`;
+  $('mainBattIcon').innerHTML = main.svg;
+
+  const pctStr = (level === null || level === undefined)
+    ? (charging ? 'Wired' : '— %')
+    : `${Math.round(level)} %`;
+  $('sideBattTxt').textContent = pctStr;
+  $('battery').textContent = (level === null || level === undefined)
+    ? (charging ? 'Charging (Wired)' : '— %')
+    : `${Math.round(level)} %`;
+  $('batterySub').textContent = label || (
+    level === null
+      ? (charging ? 'Connected via USB cable' : 'Connect mouse to inspect battery status')
+      : (charging ? 'Charging via USB' : (wireless ? '2.4G Wireless battery level' : 'Wired connection'))
+  );
+  $('batteryMeta').textContent = meta;
+}
+
+function stopBatteryPolling() {
+  if (battPollTimer) { clearInterval(battPollTimer); battPollTimer = null; }
+}
+
+const BRIDGE_URL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:8080';
+
+async function refreshBattery(manual = false) {
+  if (!bridge) {
+    renderBatteryUI({ level: null, charging: false });
+    return;
+  }
+  try {
+    const r = await fetch(`${BRIDGE_URL}/api/battery`);
+    const res = await r.json();
+    if (res.ok) {
+      const rawHex = Array.isArray(res.raw) && res.raw.length
+        ? res.raw.map(b => b.toString(16).padStart(2, '0')).join(' ')
+        : '';
+      if (manual || !battLoggedFirst) {
+        battLoggedFirst = true;
+        log(`Battery read: level=${res.level ?? 'wired'} charging=${!!res.charging}${rawHex ? ' raw=[' + rawHex + ']' : ''}`);
+      }
+      renderBatteryUI({
+        level: res.level,
+        charging: !!res.charging,
+        wireless: !!res.wireless,
+        meta: res.reportId ? `RID 0x${res.reportId.toString(16).padStart(2,'0')}` : (res.wireless ? '2.4G' : 'USB')
+      });
+    } else {
+      if (manual) log(`Battery unavailable: ${res.error || 'no report'}`);
+      renderBatteryUI({
+        level: null,
+        charging: !isWireless,
+        wireless: isWireless,
+        label: res.error || 'Battery report unavailable'
+      });
+    }
+  } catch (e) {
+    if (manual) log('ERR Battery poll failed: ' + e.message);
+  }
+}
 
 /* ================= HID ================= */
 async function send(packets) {
   for (const p of packets) {
     log('→ [' + p.reportId.toString(16).padStart(2,'0') + '] ' + [...p.data].map(b=>b.toString(16).padStart(2,'0')).join(' '));
   }
-  if (demo) return;
   if (bridge) {
     try {
-      const r = await fetch('/api/send', {
+      const r = await fetch(`${BRIDGE_URL}/api/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -451,23 +1692,34 @@ async function send(packets) {
     }
   }
 }
+
 function setConnected(name) {
-  $('dot').classList.toggle('on', !!name); $('statusTxt').textContent = name || 'Not connected';
+  $('dot').classList.toggle('on', !!name);
+  $('statusTxt').textContent = name || 'Disconnected';
   $('btnApply').disabled = !name;
+  $('btnApply').classList.toggle('has-staged', staged && !!name);
+  if (!name) {
+    stopBatteryPolling();
+    renderBatteryUI({ level: null, charging: false });
+  }
 }
+
 $('btnConnect').onclick = async () => {
   try {
-    const r = await fetch('/api/connect', { method: 'POST' });
+    const r = await fetch(`${BRIDGE_URL}/api/connect`, { method: 'POST' });
     const res = await r.json();
     if (res.connected) {
       bridge = true;
       device = null;
-      demo = false;
+      battLoggedFirst = false;
       isWireless = !!res.wireless;
       const mode = isWireless ? '2.4G Wireless' : 'Wired';
       $('devInfo').innerHTML = `Attack Shark R1 (${mode} via Local HID Bridge)<br>VID 0x${res.vid.toString(16)} PID 0x${res.pid.toString(16)}<br>usagePage 0x${res.usagePage.toString(16)} usage 0x${res.usage.toString(16)} featureReportByteLength ${res.featureReportByteLength}<br>Path: ${res.path}`;
-      setConnected(`Attack Shark R1 (${isWireless ? '2.4G' : 'Wired'})`);
+      setConnected(isWireless ? '2.4G Wireless' : 'Wired USB');
       log(`Connected via Local HID Bridge: VID 0x${res.vid.toString(16)} PID 0x${res.pid.toString(16)} (${mode})`);
+      await refreshBattery(true);
+      stopBatteryPolling();
+      battPollTimer = setInterval(() => refreshBattery(false), 30000);
     } else {
       bridge = false;
       setConnected(null);
@@ -478,13 +1730,17 @@ $('btnConnect').onclick = async () => {
   } catch (e) {
     bridge = false;
     setConnected(null);
-    const msg = 'Local HID bridge is not running. Run "python server.py" in d:\\web-driver-test and open http://127.0.0.1:8080';
+    const msg = 'Local HID bridge is not running. Start the Attack Shark R1 Driver app and open http://127.0.0.1:8080';
     $('devInfo').textContent = msg;
     log('ERR ' + msg);
   }
 };
-$('btnDemo').onclick = () => { demo=true; bridge=false; device=null; isWireless=true; setConnected('Attack Shark R1 (demo)'); $('battery').textContent='87 %'; $('devInfo').textContent='Simulated device – packets are logged only'; log('Demo mode'); };
-navigator.hid?.addEventListener('disconnect', e => { if (e.device===device){ device=null; setConnected(null); log('Disconnected'); }});
+
+$('btnRefreshBatt').onclick = () => refreshBattery(true);
+$('btnClearLog').onclick = () => { $('log').textContent = ''; };
+navigator.hid?.addEventListener('disconnect', e => {
+  if (e.device === device) { device = null; setConnected(null); log('Disconnected'); }
+});
 
 $('btnApply').onclick = async () => {
   await send(Protocol.init());
@@ -496,49 +1752,101 @@ $('btnApply').onclick = async () => {
   for (const idx of usedMacros) {
     if (S.macros[idx]) await send(Protocol.macro(idx, S.macros[idx], isWireless));
   }
-  log('Applied ✔'); flash('Settings applied');
+  markStaged(false);
+  log('Applied ✔');
+  flash('Applied');
 };
-function flash(t){ const b=$('btnApply'), o=b.textContent; b.textContent='✔ '+t; setTimeout(()=>b.textContent=o,1500); }
+function flash(t) {
+  const lbl = $('btnApplyLabel'), o = lbl.textContent;
+  lbl.textContent = '✔ ' + t;
+  setTimeout(() => lbl.textContent = o, 1500);
+}
 
-/* ================= UI: tabs ================= */
-document.querySelectorAll('nav a').forEach(a => a.onclick = () => {
-  document.querySelectorAll('nav a, .tab').forEach(x=>x.classList.remove('active'));
-  a.classList.add('active'); $(a.dataset.tab).classList.add('active');
+/* ================= NAVIGATION & SHELL ================= */
+document.querySelectorAll('.om-nav-item[data-tab]').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.om-nav-item[data-tab], .tab').forEach(x => x.classList.remove('active'));
+  btn.classList.add('active');
+  $(btn.dataset.tab).classList.add('active');
+  $('pageTitle').textContent = btn.dataset.title || btn.textContent.trim();
 });
+$('btnCollapse').onclick = () => $('shell').classList.toggle('is-collapsed');
 
-/* ================= Performance ================= */
+function syncRangeFill(el) {
+  const min = +el.min || 0, max = +el.max || 100, val = +el.value || 0;
+  const pct = ((val - min) / Math.max(1, max - min)) * 100;
+  el.style.setProperty('--fill', pct.toFixed(1) + '%');
+}
+
+/* ================= PERFORMANCE ================= */
 function renderDpi() {
   $('dpiStages').innerHTML = S.dpi.map((s,i)=>`
     <div class="stage ${i===S.activeDpi?'active':''} ${s.enabled===false?'off':''}" data-i="${i}">
-      <div class="hdr"><span>Stage ${i+1}</span><label><input type="checkbox" data-en="${i}" ${s.enabled!==false?'checked':''}> On</label></div>
-      <div class="val">${s.dpi}</div>
+      <div class="stage-hdr">
+        <span>Stage ${i+1}</span>
+        <label class="row-inline" style="gap:5px;cursor:pointer">
+          <input type="checkbox" data-en="${i}" ${s.enabled!==false?'checked':''}> On
+        </label>
+      </div>
+      <div class="stage-val">${s.dpi}<span class="stage-unit">DPI</span></div>
       <input type="range" min="100" max="18000" step="100" value="${s.dpi}" data-i="${i}">
-      <input type="color" value="${s.color}" data-c="${i}" style="width:100%;height:22px;border:0;background:none">
+      <div class="stage-color-row">
+        <span>LED Color</span>
+        <input type="color" value="${s.color}" data-c="${i}">
+      </div>
     </div>`).join('');
-  $('dpiStages').querySelectorAll('.stage').forEach(el => el.onclick = e => { if (e.target.tagName==='INPUT'||e.target.tagName==='LABEL') return; S.activeDpi=+el.dataset.i; save(); renderDpi(); });
-  $('dpiStages').querySelectorAll('[data-en]').forEach(cb => cb.onchange = () => { S.dpi[cb.dataset.en].enabled=cb.checked; save(); renderDpi(); });
-  $('dpiStages').querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { S.dpi[r.dataset.i].dpi=+r.value; r.previousElementSibling.textContent=r.value; save(); });
-  $('dpiStages').querySelectorAll('input[type=color]').forEach(c => c.oninput = () => { S.dpi[c.dataset.c].color=c.value; save(); });
+  $('dpiStages').querySelectorAll('.stage').forEach(el => el.onclick = e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') return;
+    S.activeDpi = +el.dataset.i; save(); renderDpi();
+  });
+  $('dpiStages').querySelectorAll('[data-en]').forEach(cb => cb.onchange = () => {
+    S.dpi[cb.dataset.en].enabled = cb.checked; save(); renderDpi();
+  });
+  $('dpiStages').querySelectorAll('input[type=range]').forEach(r => {
+    syncRangeFill(r);
+    r.oninput = () => {
+      S.dpi[r.dataset.i].dpi = +r.value;
+      r.previousElementSibling.innerHTML = `${r.value}<span class="stage-unit">DPI</span>`;
+      syncRangeFill(r);
+      save();
+    };
+  });
+  $('dpiStages').querySelectorAll('input[type=color]').forEach(c => c.oninput = () => {
+    S.dpi[c.dataset.c].color = c.value; save();
+  });
 }
-function renderPoll() {
-  $('pollRates').innerHTML = [125,250,500,1000].map(h=>`<div class="pill ${h===S.poll?'active':''}" data-h="${h}">${h} Hz</div>`).join('');
-  $('pollRates').querySelectorAll('.pill').forEach(p => p.onclick = () => { S.poll=+p.dataset.h; save(); renderPoll(); });
-}
-$('debounce').onchange = e => { S.debounce=Math.max(2,Math.min(30,+e.target.value||8)); save(); };
-$('ripple').onchange = e => { S.ripple=e.target.checked; save(); };
-$('angleSnap').onchange = e => { S.angleSnap=e.target.checked; save(); };
 
-/* ================= Buttons ================= */
+function renderPoll() {
+  $('pollRates').innerHTML = [125,250,500,1000].map(h =>
+    `<button type="button" class="${h===S.poll?'selected':''}" data-h="${h}">${h} Hz</button>`
+  ).join('');
+  $('pollRates').querySelectorAll('button').forEach(p => p.onclick = () => {
+    S.poll = +p.dataset.h; save(); renderPoll();
+  });
+}
+
+function syncSwitch(el, on) {
+  el.classList.toggle('is-on', !!on);
+  el.setAttribute('aria-checked', on ? 'true' : 'false');
+}
+$('debounce').onchange = e => { S.debounce = Math.max(2, Math.min(30, +e.target.value || 8)); save(); };
+$('swRipple').onclick = () => { S.ripple = !S.ripple; syncSwitch($('swRipple'), S.ripple); save(); };
+$('swAngleSnap').onclick = () => { S.angleSnap = !S.angleSnap; syncSwitch($('swAngleSnap'), S.angleSnap); save(); };
+
+/* ================= BUTTONS ================= */
 function renderButtons() {
   $('btnTable').innerHTML = S.buttons.map((b,i)=>{
     let detail='';
-    if (b.fn==='key') detail=`<input type="text" data-arg="${i}" value="${b.arg||''}" placeholder="press a key" readonly style="width:130px">`;
-    if (b.fn==='media') detail=`<select data-arg="${i}">${MEDIA.map(m=>`<option ${m===b.arg?'selected':''}>${m}</option>`).join('')}</select>`;
-    if (b.fn==='macro') detail=`<select data-arg="${i}">${S.macros.map((m,k)=>`<option value="${k}" ${k==b.arg?'selected':''}>${m.name}</option>`).join('')}</select>`;
-    if (b.fn==='fire') detail=`<input type="number" data-arg="${i}" value="${b.arg||3}" min="1" max="20" style="width:70px"> clicks`;
-    return `<tr style="${selBtn===i?'background:#11141a':''}"><td>${BTN_NAMES[i]}</td><td><select data-fn="${i}">${FUNCS.map(f=>`<option value="${f.id}" ${f.id===b.fn?'selected':''}>${f.n}</option>`).join('')}</select></td><td>${detail}</td></tr>`;
+    if (b.fn==='key') detail=`<input type="text" data-arg="${i}" value="${b.arg||''}" placeholder="press a key" readonly style="width:100%">`;
+    if (b.fn==='media') detail=`<select data-arg="${i}" style="width:100%">${MEDIA.map(m=>`<option ${m===b.arg?'selected':''}>${m}</option>`).join('')}</select>`;
+    if (b.fn==='macro') detail=`<select data-arg="${i}" style="width:100%">${S.macros.map((m,k)=>`<option value="${k}" ${k==b.arg?'selected':''}>${m.name}</option>`).join('')}</select>`;
+    if (b.fn==='fire') detail=`<div class="row-inline"><input type="number" data-arg="${i}" value="${b.arg||3}" min="1" max="20" style="width:68px" class="mono"><span class="om-panel-sub">clicks</span></div>`;
+    return `<div class="button-remap-row ${selBtn===i?'sel':''}">
+      <div class="button-remap-name"><span class="button-remap-idx">B${i+1}</span>${BTN_NAMES[i]}</div>
+      <select data-fn="${i}">${FUNCS.map(f=>`<option value="${f.id}" ${f.id===b.fn?'selected':''}>${f.n}</option>`).join('')}</select>
+      <div>${detail}</div>
+    </div>`;
   }).join('');
-  $('btnTable').querySelectorAll('[data-fn]').forEach(s => s.onchange = () => { S.buttons[s.dataset.fn]={fn:s.value}; save(); renderButtons(); });
+  $('btnTable').querySelectorAll('[data-fn]').forEach(s => s.onchange = () => { S.buttons[s.dataset.fn] = {fn:s.value}; save(); renderButtons(); });
   $('btnTable').querySelectorAll('[data-arg]').forEach(s => {
     if (s.readOnly) s.onkeydown = e => {
       e.preventDefault();
@@ -549,13 +1857,13 @@ function renderButtons() {
       S.buttons[s.dataset.arg].mod = mod;
       save();
     };
-    else s.onchange = () => { S.buttons[s.dataset.arg].arg=s.value; save(); };
+    else s.onchange = () => { S.buttons[s.dataset.arg].arg = s.value; save(); };
   });
-  document.querySelectorAll('.hot').forEach(h => h.classList.toggle('sel', +h.dataset.b===selBtn));
+  document.querySelectorAll('.hot').forEach(h => h.classList.toggle('sel', +h.dataset.b === selBtn));
 }
-document.querySelectorAll('.hot').forEach(h => h.onclick = () => { selBtn=+h.dataset.b; renderButtons(); });
+document.querySelectorAll('.hot').forEach(h => h.onclick = () => { selBtn = +h.dataset.b; renderButtons(); });
 
-/* ================= Macros ================= */
+/* ================= MACROS ================= */
 let recording=false, lastT=0;
 const HID_KEY = c => {
   const m=c.match(/^Key([A-Z])$/); if (m) return 4+m[1].charCodeAt(0)-65;
@@ -564,50 +1872,62 @@ const HID_KEY = c => {
   return ({Enter:40,Escape:41,Backspace:42,Tab:43,Space:44,Minus:45,Equal:46,BracketLeft:47,BracketRight:48,Backslash:49,Semicolon:51,Quote:52,Backquote:53,Comma:54,Period:55,Slash:56,CapsLock:57,Insert:73,Home:74,PageUp:75,Delete:76,End:77,PageDown:78,ArrowRight:79,ArrowLeft:80,ArrowDown:81,ArrowUp:82,ControlLeft:224,ShiftLeft:225,AltLeft:226,MetaLeft:227,ControlRight:228,ShiftRight:229,AltRight:230,MetaRight:231})[c]||0;
 };
 function renderMacros() {
-  $('macroList').innerHTML = S.macros.map((m,i)=>`<li class="${i===selMacro?'sel':''}" data-i="${i}">${m.name}</li>`).join('');
-  $('macroList').querySelectorAll('li').forEach(li => li.onclick = () => { selMacro=+li.dataset.i; renderMacros(); });
+  $('macroList').innerHTML = S.macros.map((m,i)=>`<li class="${i===selMacro?'sel':''}" data-i="${i}"><span>${m.name}</span><span class="om-panel-sub mono">${m.events.length} ev</span></li>`).join('');
+  $('macroList').querySelectorAll('li').forEach(li => li.onclick = () => { selMacro = +li.dataset.i; renderMacros(); });
   const m = S.macros[selMacro];
-  if (!m) { $('events').innerHTML=''; return; }
-  $('macroName').value=m.name; $('macroMode').value=m.mode; $('macroCount').value=m.count;
+  if (!m) { $('events').innerHTML = ''; return; }
+  $('macroName').value = m.name; $('macroMode').value = m.mode; $('macroCount').value = m.count;
   $('events').innerHTML = m.events.map((e,i)=> e.t==='delay'
-    ? `<div class="dl">⏱ delay <input type="number" value="${e.ms}" data-d="${i}" style="width:70px"> ms <a data-x="${i}" style="cursor:pointer">✕</a></div>`
-    : `<div class="${e.t==='down'?'dn':'up'}">${e.t==='down'?'↓':'↑'} ${e.key} <a data-x="${i}" style="cursor:pointer;color:var(--mut)">✕</a></div>`).join('') || '<div class="dl">No events – press Record and type</div>';
-  $('events').querySelectorAll('[data-d]').forEach(x => x.onchange = () => { m.events[x.dataset.d].ms=+x.value; save(); });
-  $('events').querySelectorAll('[data-x]').forEach(x => x.onclick = () => { m.events.splice(+x.dataset.x,1); save(); renderMacros(); });
+    ? `<div class="dl">⏱ delay <input type="number" value="${e.ms}" data-d="${i}" style="width:72px;height:24px" class="mono"> ms <a data-x="${i}" style="cursor:pointer;margin-left:auto">✕</a></div>`
+    : `<div class="${e.t==='down'?'dn':'up'}">${e.t==='down'?'↓':'↑'} ${e.key} <a data-x="${i}" style="cursor:pointer;color:var(--text-3);margin-left:auto">✕</a></div>`).join('') || '<div class="dl">No events — press Record and type</div>';
+  $('events').querySelectorAll('[data-d]').forEach(x => x.onchange = () => { m.events[x.dataset.d].ms = +x.value; save(); });
+  $('events').querySelectorAll('[data-x]').forEach(x => x.onclick = () => { m.events.splice(+x.dataset.x, 1); save(); renderMacros(); });
 }
 $('macroNew').onclick = () => { S.macros.push({name:'Macro '+(S.macros.length+1),mode:'1',count:1,events:[]}); selMacro=S.macros.length-1; save(); renderMacros(); };
 $('macroDel').onclick = () => { S.macros.splice(selMacro,1); selMacro=0; save(); renderMacros(); renderButtons(); };
 $('macroName').oninput = e => { S.macros[selMacro].name=e.target.value; save(); renderMacros(); renderButtons(); };
 $('macroMode').onchange = e => { S.macros[selMacro].mode=e.target.value; save(); };
 $('macroCount').onchange = e => { S.macros[selMacro].count=+e.target.value; save(); };
-$('addDelay').onclick = () => { S.macros[selMacro].events.push({t:'delay',ms:50}); save(); renderMacros(); };
-$('clearEv').onclick = () => { S.macros[selMacro].events=[]; save(); renderMacros(); };
-$('recBtn').onclick = () => { recording=!recording; lastT=0; $('recBtn').textContent = recording?'■ Stop':'● Record'; $('recBtn').style.background = recording?'var(--bad)':''; };
+$('addDelay').onclick = () => { if (!S.macros[selMacro]) return; S.macros[selMacro].events.push({t:'delay',ms:50}); save(); renderMacros(); };
+$('clearEv').onclick = () => { if (!S.macros[selMacro]) return; S.macros[selMacro].events=[]; save(); renderMacros(); };
+$('recBtn').onclick = () => {
+  recording = !recording; lastT = 0;
+  $('recBtn').textContent = recording ? '■ Stop' : '● Record';
+  $('recBtn').classList.toggle('btn-danger', recording);
+  $('recBtn').classList.toggle('btn-primary', !recording);
+};
 function recKey(e, t) {
   if (!recording || !S.macros[selMacro]) return; if (e.repeat) return; e.preventDefault();
-  const ev=S.macros[selMacro].events, now=performance.now();
+  const ev = S.macros[selMacro].events, now = performance.now();
   if ($('recDelay').checked && lastT) ev.push({t:'delay',ms:Math.round(now-lastT)});
-  lastT=now; ev.push({t, key:e.code, code:HID_KEY(e.code)}); save(); renderMacros();
+  lastT = now; ev.push({t, key:e.code, code:HID_KEY(e.code)}); save(); renderMacros();
 }
-addEventListener('keydown', e => recKey(e,'down')); addEventListener('keyup', e => recKey(e,'up'));
+addEventListener('keydown', e => recKey(e,'down'));
+addEventListener('keyup', e => recKey(e,'up'));
 
-/* ================= Power ================= */
-$('sleep').oninput = e => { S.sleep=+e.target.value; $('sleepVal').textContent=S.sleep+' min'; save(); };
-$('deepSleep').oninput = e => { S.deepSleep=+e.target.value; $('deepSleepVal').textContent=S.deepSleep+' min'; save(); };
+/* ================= POWER ================= */
+$('sleep').oninput = e => { S.sleep = +e.target.value; $('sleepVal').textContent = S.sleep + ' min'; syncRangeFill(e.target); save(); };
+$('deepSleep').oninput = e => { S.deepSleep = +e.target.value; $('deepSleepVal').textContent = S.deepSleep + ' min'; syncRangeFill(e.target); save(); };
 
-/* ================= Profile ================= */
-$('btnReset').onclick = () => { if (confirm('Reset all settings?')) { S=DEFAULTS(); save(); renderAll(); } };
-$('btnExport').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'})); a.download='attackshark-r1-profile.json'; a.click(); };
+/* ================= PROFILE ================= */
+$('btnReset').onclick = () => { if (confirm('Reset all settings?')) { S = DEFAULTS(); save(false); markStaged(false); renderAll(); } };
+$('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'})); a.download = 'attackshark-r1-profile.json'; a.click(); };
 $('btnImport').onclick = () => $('fileIn').click();
-$('fileIn').onchange = async e => { try { S=Object.assign(DEFAULTS(), JSON.parse(await e.target.files[0].text())); save(); renderAll(); } catch { alert('Invalid file'); } };
+$('fileIn').onchange = async e => { try { S = Object.assign(DEFAULTS(), JSON.parse(await e.target.files[0].text())); save(); renderAll(); } catch { alert('Invalid file'); } };
 
 function renderAll() {
   renderDpi(); renderPoll(); renderButtons(); renderMacros();
-  $('debounce').value=S.debounce; $('ripple').checked=!!S.ripple; $('angleSnap').checked=!!S.angleSnap;
-  $('sleep').value=S.sleep; $('sleepVal').textContent=S.sleep+' min';
-  $('deepSleep').value=S.deepSleep; $('deepSleepVal').textContent=S.deepSleep+' min';
+  $('debounce').value = S.debounce;
+  syncSwitch($('swRipple'), !!S.ripple);
+  syncSwitch($('swAngleSnap'), !!S.angleSnap);
+  $('sleep').value = S.sleep; $('sleepVal').textContent = S.sleep + ' min'; syncRangeFill($('sleep'));
+  $('deepSleep').value = S.deepSleep; $('deepSleepVal').textContent = S.deepSleep + ' min'; syncRangeFill($('deepSleep'));
 }
+
+applyTheme(currentTheme);
+renderBatteryUI({ level: null, charging: false });
 renderAll();
+markStaged(false);
 </script>
 </body>
 </html>

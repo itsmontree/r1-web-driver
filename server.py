@@ -3,10 +3,11 @@ from ctypes import wintypes
 import json
 import os
 import struct
+import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 INDEX_PATH = os.path.join(BASE_DIR, "index.html")
 HOST = "127.0.0.1"
 PORT = 8080
@@ -21,7 +22,18 @@ GENERIC_WRITE = 0x40000000
 FILE_SHARE_READ = 0x00000001
 FILE_SHARE_WRITE = 0x00000002
 OPEN_EXISTING = 3
+FILE_FLAG_OVERLAPPED = 0x40000000
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+
+class OVERLAPPED(ctypes.Structure):
+    _fields_ = [
+        ("Internal", ctypes.c_void_p),
+        ("InternalHigh", ctypes.c_void_p),
+        ("Offset", ctypes.c_uint32),
+        ("OffsetHigh", ctypes.c_uint32),
+        ("hEvent", ctypes.c_void_p),
+    ]
 
 
 class GUID(ctypes.Structure):
@@ -94,6 +106,9 @@ hid.HidP_GetCaps.restype = ctypes.c_long
 hid.HidD_SetFeature.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32]
 hid.HidD_SetFeature.restype = wintypes.BOOL
 
+hid.HidD_GetFeature.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32]
+hid.HidD_GetFeature.restype = wintypes.BOOL
+
 setupapi.SetupDiGetClassDevsW.argtypes = [
     ctypes.POINTER(GUID), wintypes.LPCWSTR, wintypes.HWND, wintypes.DWORD
 ]
@@ -123,17 +138,42 @@ kernel32.CreateFileW.restype = ctypes.c_void_p
 kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
 kernel32.CloseHandle.restype = wintypes.BOOL
 
+kernel32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+kernel32.CreateEventW.restype = ctypes.c_void_p
+
+kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+kernel32.WaitForSingleObject.restype = ctypes.c_uint32
+
+kernel32.ReadFile.argtypes = [
+    ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32,
+    ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(OVERLAPPED)
+]
+kernel32.ReadFile.restype = wintypes.BOOL
+
+kernel32.GetOverlappedResult.argtypes = [
+    ctypes.c_void_p, ctypes.POINTER(OVERLAPPED),
+    ctypes.POINTER(ctypes.c_uint32), wintypes.BOOL
+]
+kernel32.GetOverlappedResult.restype = wintypes.BOOL
+
+kernel32.CancelIo.argtypes = [ctypes.c_void_p]
+kernel32.CancelIo.restype = wintypes.BOOL
+
 
 class R1HidBridge:
     def __init__(self):
         self.handle = None
         self.info = None
+        self.telemetry_path = None
+        self.last_battery = None
 
     def close(self):
         if self.handle and self.handle != INVALID_HANDLE_VALUE:
             kernel32.CloseHandle(self.handle)
         self.handle = None
         self.info = None
+        self.telemetry_path = None
+        self.last_battery = None
 
     def status(self):
         if not self.handle or not self.info:
@@ -212,7 +252,21 @@ class R1HidBridge:
                 status_caps = hid.HidP_GetCaps(pp_data, ctypes.byref(caps))
                 hid.HidD_FreePreparsedData(pp_data)
 
-                if status_caps < 0 or caps.UsagePage != 0x000B or caps.Usage != 0x0000:
+                if status_caps < 0:
+                    kernel32.CloseHandle(h)
+                    continue
+
+                if caps.UsagePage == 0x000A and caps.Usage == 0x0000 and caps.InputReportByteLength >= 5:
+                    if not self.telemetry_path:
+                        self.telemetry_path = path
+                    kernel32.CloseHandle(h)
+                    continue
+
+                if caps.UsagePage != 0x000B or caps.Usage != 0x0000:
+                    kernel32.CloseHandle(h)
+                    continue
+
+                if self.handle:
                     kernel32.CloseHandle(h)
                     continue
 
@@ -226,9 +280,11 @@ class R1HidBridge:
                     "usage": caps.Usage,
                     "featureReportByteLength": caps.FeatureReportByteLength,
                 }
-                return self.status()
         finally:
             setupapi.SetupDiDestroyDeviceInfoList(dev_info)
+
+        if self.handle and self.info:
+            return self.status()
 
         return {
             "connected": False,
@@ -255,14 +311,114 @@ class R1HidBridge:
             err = ctypes.get_last_error()
         return False, err
 
+    def get_feature(self, report_id, length=None):
+        if not self.handle or self.handle == INVALID_HANDLE_VALUE:
+            return False, [], "Device not connected"
+        feat_len = self.info.get("featureReportByteLength", 0) if self.info else 0
+        buf_len = int(length or feat_len or 65)
+        buf = ctypes.create_string_buffer(buf_len)
+        buf[0] = bytes([report_id & 0xFF])
+        ok = bool(hid.HidD_GetFeature(self.handle, buf, buf_len))
+        if ok:
+            return True, list(buf.raw), 0
+        return False, [], ctypes.get_last_error()
+
+    def read_battery(self):
+        if not self.handle or self.handle == INVALID_HANDLE_VALUE or not self.info:
+            return {"ok": False, "error": "Device not connected"}
+
+        wireless = bool(self.info.get("wireless"))
+        if self.telemetry_path:
+            h = kernel32.CreateFileW(
+                self.telemetry_path,
+                GENERIC_READ,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_OVERLAPPED,
+                None,
+            )
+            if h and h != INVALID_HANDLE_VALUE:
+                ev = kernel32.CreateEventW(None, False, False, None)
+                try:
+                    for _ in range(3):
+                        ov = OVERLAPPED()
+                        ov.hEvent = ev
+                        buf = ctypes.create_string_buffer(5)
+                        n = ctypes.c_uint32(0)
+                        ok = bool(kernel32.ReadFile(h, buf, 5, ctypes.byref(n), ctypes.byref(ov)))
+                        if not ok:
+                            wait_res = kernel32.WaitForSingleObject(ev, 2500)
+                            if wait_res != 0:
+                                kernel32.CancelIo(h)
+                                break
+                            if not kernel32.GetOverlappedResult(h, ctypes.byref(ov), ctypes.byref(n), False):
+                                break
+                        raw = list(buf.raw[:n.value])
+                        if len(raw) >= 5 and raw[0] == 0x03:
+                            val = raw[4]
+                            if 1 <= val <= 10:
+                                level = val * 10
+                            elif 11 <= val <= 100:
+                                level = val
+                            else:
+                                level = None
+                            res = {
+                                "ok": True,
+                                "level": level,
+                                "charging": not wireless,
+                                "wireless": wireless,
+                                "reportId": 0x03,
+                                "raw": raw,
+                            }
+                            self.last_battery = res
+                            return res
+                finally:
+                    if ev:
+                        kernel32.CloseHandle(ev)
+                    kernel32.CloseHandle(h)
+
+        if self.last_battery:
+            return self.last_battery
+
+        if not wireless:
+            return {
+                "ok": True,
+                "level": None,
+                "charging": True,
+                "wireless": False,
+                "raw": [],
+            }
+        return {
+            "ok": False,
+            "level": None,
+            "charging": False,
+            "wireless": wireless,
+            "error": "Battery telemetry timed out",
+            "raw": [],
+        }
+
 
 bridge = R1HidBridge()
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _send_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._send_cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _send_json(self, code, payload):
         body = json.dumps(payload).encode("utf-8")
         self.send_response(code)
+        self._send_cors_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
@@ -281,6 +437,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
         elif self.path == "/api/status":
             self._send_json(200, bridge.status())
+        elif self.path == "/api/battery":
+            self._send_json(200, bridge.read_battery())
         else:
             self.send_error(404)
 
@@ -294,6 +452,11 @@ class Handler(BaseHTTPRequestHandler):
 
         if self.path == "/api/connect":
             self._send_json(200, bridge.connect())
+        elif self.path == "/api/get_feature":
+            rid = int(body.get("reportId", 0))
+            req_len = body.get("length")
+            ok, data, err = bridge.get_feature(rid, req_len)
+            self._send_json(200, {"ok": ok, "reportId": rid, "data": data, "error": err})
         elif self.path == "/api/send":
             packets = body.get("packets", [])
             results = []
